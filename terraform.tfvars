@@ -16,7 +16,8 @@ subnet1_cidr = "10.0.1.0/24"
 vpc2_cidr    = "20.0.0.0/16"
 subnet2_cidr = "20.0.1.0/24"
 
-# Set to true to launch EC2 test instances (Step 16 of the guide).
-# Remember to run `terraform destroy` afterwards to avoid charges.
-create_test_instances = false
-instance_type         = "t3.micro"
+# EC2 test instances
+ec2_instance_type = "t3.micro"
+
+# SECURITY: "0.0.0.0/0" lets anyone try to SSH. For better safety use your IP, e.g. "203.0.113.10/32"
+allowed_ssh_cidr = "0.0.0.0/0"

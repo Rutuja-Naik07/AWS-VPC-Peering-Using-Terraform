@@ -48,19 +48,23 @@ output "peering_status" {
   value       = aws_vpc_peering_connection.peer.accept_status
 }
 
-output "ec2_private_ips" {
-  description = "Private IPs of the test instances (empty unless create_test_instances = true)"
-  value = var.create_test_instances ? {
-    ec2_vpc1 = aws_instance.ec2_1[0].private_ip
-    ec2_vpc2 = aws_instance.ec2_2[0].private_ip
-  } : {}
-}
+output "ec2_test_info" {
+  description = "Commands to connect and test the peering"
+  value       = <<-EOT
 
-output "test_instructions" {
-  description = "How to verify connectivity"
-  value = var.create_test_instances ? join("\n", [
-    "1. AWS Console > Systems Manager > Session Manager > Start session on EC2-VPC-1",
-    "2. Run:  ping ${aws_instance.ec2_2[0].private_ip}",
-    "3. Replies = VPC peering works!",
-  ]) : "Set create_test_instances = true in terraform.tfvars and re-apply to launch EC2 test instances."
+    EC2-VPC-1  public: ${aws_instance.test1.public_ip}   private: ${aws_instance.test1.private_ip}
+    EC2-VPC-2  public: ${aws_instance.test2.public_ip}   private: ${aws_instance.test2.private_ip}
+
+    STEP 1 - connect to EC2-VPC-1:
+      ssh -i vpc-peering-key.pem ec2-user@${aws_instance.test1.public_ip}
+
+    STEP 2 - inside it, ping EC2-VPC-2 over the peering:
+      ping -c 4 ${aws_instance.test2.private_ip}
+
+    Replies = VPC peering works!
+
+    Reverse test - connect to EC2-VPC-2:
+      ssh -i vpc-peering-key.pem ec2-user@${aws_instance.test2.public_ip}
+      ping -c 4 ${aws_instance.test1.private_ip}
+  EOT
 }

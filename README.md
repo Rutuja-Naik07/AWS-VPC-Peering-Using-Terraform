@@ -1,45 +1,56 @@
-# Terraform Mini Project: VPC Peering (AWS)
+# Terraform Mini Project: AWS VPC Peering
 
 Creates two VPCs, subnets, internet gateways, route tables and a VPC peering
-connection so resources in both VPCs can talk over private IPs.
+connection, plus two EC2 instances so you can prove the peering works.
 
 ```
- VPC-1 10.0.0.0/16                      VPC-2 20.0.0.0/16
- ┌───────────────────┐                  ┌───────────────────┐
- │ Subnet-1 10.0.1.0/24│ <== Peering ==> │ Subnet-2 20.0.1.0/24│
- │ IGW-1  |  RT-1    │                  │ IGW-2  |  RT-2    │
- └───────────────────┘                  └───────────────────┘
+ VPC-1 10.0.0.0/16                         VPC-2 20.0.0.0/16
+ ┌────────────────────────┐                ┌────────────────────────┐
+ │ Subnet-1 10.0.1.0/24   │  <= Peering => │ Subnet-2 20.0.1.0/24   │
+ │ IGW-1 | RT-1 | EC2-1   │                │ IGW-2 | RT-2 | EC2-2   │
+ └────────────────────────┘                └────────────────────────┘
 ```
 
-## Files
+## Project structure
 | File | Purpose |
 |------|---------|
-| `provider.tf` | Terraform + AWS provider |
-| `variables.tf` | Input variable definitions |
+| `provider.tf` | Terraform + providers (aws, tls, local) |
+| `variables.tf` | Input variables |
 | `terraform.tfvars` | Your values |
-| `main.tf` | All resources |
-| `outputs.tf` | IDs, peering status, test instructions |
+| `main.tf` | VPCs, subnets, IGWs, route tables, peering, routes |
+| `ec2.tf` | Key pair, security groups, 2 test EC2 instances |
+| `outputs.tf` | IDs, peering status, test commands |
 
 ## Prerequisites
-Terraform >= 1.3, AWS CLI configured (`aws configure`), an AWS account.
+- Terraform >= 1.3
+- AWS CLI configured (`aws configure`) with permissions for EC2/VPC
+- An SSH client
 
 ## Usage
 ```bash
-terraform init        # download providers
-terraform validate    # check syntax
-terraform plan        # preview
-terraform apply       # type "yes"
-terraform destroy     # clean up
+terraform init
+terraform validate
+terraform plan
+terraform apply        # type "yes"
 ```
 
-## Test connectivity
-1. Set `create_test_instances = true` in `terraform.tfvars`
-2. `terraform apply`
-3. Open **Systems Manager > Session Manager**, start a session on `EC2-VPC-1`
-4. Run the ping command shown in the `test_instructions` output
-5. `terraform destroy` when finished (avoid charges)
+## Test the peering
+After `apply`, copy the commands from the `ec2_test_info` output:
+```bash
+ssh -i vpc-peering-key.pem ec2-user@<EC2-VPC-1 PUBLIC IP>
+ping -c 4 <EC2-VPC-2 PRIVATE IP>
+```
+Ping replies = VPC peering works.
 
-## Notes
-- Peered VPC CIDRs must not overlap.
-- Peering is not transitive.
-- `auto_accept = true` works for same account + same region only.
+## Clean up (avoid charges)
+```bash
+terraform destroy
+```
+
+## Security notes
+- `allowed_ssh_cidr` defaults to `0.0.0.0/0` for easy testing. Set it to your own IP (`x.x.x.x/32`) in `terraform.tfvars`.
+- The generated `vpc-peering-key.pem` and the Terraform state file contain the private key. They are git-ignored; never commit them.
+- Peered VPC CIDRs must not overlap; peering is not transitive; `auto_accept` only works within the same account and region.
+
+## Learning outcomes
+AWS networking, VPC architecture, route tables and peering, Terraform basics, Infrastructure as Code.

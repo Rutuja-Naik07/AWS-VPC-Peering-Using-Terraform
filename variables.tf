@@ -16,7 +16,7 @@ variable "availability_zone" {
 }
 
 variable "project_name" {
-  description = "Project name used for tagging"
+  description = "Project name used for tagging and naming"
   type        = string
   default     = "vpc-peering-demo"
 }
@@ -63,15 +63,15 @@ variable "subnet2_cidr" {
   default     = "20.0.1.0/24"
 }
 
-# ---------- Optional connectivity test --------------------------------------
-variable "create_test_instances" {
-  description = "Launch one EC2 instance in each VPC (reachable via SSM Session Manager) to test peering"
-  type        = bool
-  default     = false
-}
-
-variable "instance_type" {
-  description = "EC2 instance type for test instances"
+# ---------- EC2 test instances ----------------------------------------------
+variable "ec2_instance_type" {
+  description = "Instance type for the 2 test EC2 instances"
   type        = string
   default     = "t3.micro"
+}
+
+variable "allowed_ssh_cidr" {
+  description = "CIDR allowed to SSH into the test instances. Best practice: your own IP, e.g. 203.0.113.10/32"
+  type        = string
+  default     = "0.0.0.0/0"
 }
